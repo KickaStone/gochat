@@ -32,7 +32,7 @@ jobs:
             - name: Run go vet
               run: go vet ./...
             - name: Build
-              run: go build -o gochat-backend main.go
+              run: go build -o gochat-backend cmd/main.go
 
 
 
