@@ -1,10 +1,11 @@
 package main
 
 import (
-	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	logger "github.com/kickastone/gochat/pkg/zlog"
+	"go.uber.org/zap"
 )
 
 func main() {
@@ -17,6 +18,6 @@ func main() {
 	})
 	err := server.Run(":8080")
 	if err != nil {
-		log.Fatal(err)
+		logger.Fatal("Failed to start server", zap.Error(err))
 	}
 }

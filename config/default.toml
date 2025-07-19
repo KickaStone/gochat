@@ -1,0 +1,46 @@
+# Main application configuration
+[mainConfig]
+appName = "GoChat"
+host = "localhost"
+port = 8080
+
+# MySQL database configuration
+[mysqlConfig]
+host = "localhost"
+port = 3306
+user = "root"
+password = "password123"
+database = "gochat"
+
+# Redis configuration
+[redisConfig]
+host = "localhost"
+port = 6379
+password = ""
+db = 0
+
+# Auto code configuration (SMS service)
+[autoCodeConfig]
+accessKeyID = "your_access_key_id"
+accessKeySecret = "your_access_key_secret"
+signName = "GoChat"
+templateCode = "SMS_123456789"
+
+# Log configuration
+[logConfig]
+logPath = "./logs"
+
+# Kafka configuration
+[kafkaConfig]
+messageMode = "async"
+hostPort = "localhost:9092"
+loginTopic = "user_login"
+logoutTopic = "user_logout"
+chatTopic = "chat_message"
+partition = 0
+timeout = "30s"
+
+# Static source configuration
+[staticSrcConfig]
+staticAvatarPath = "./static/avatars"
+staticFilePath = "./static/files"

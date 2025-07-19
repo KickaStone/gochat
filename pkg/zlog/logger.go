@@ -1,0 +1,76 @@
+// zap logger
+package util
+
+import (
+	"os"
+	"path"
+	"runtime"
+
+	"github.com/kickastone/gochat/internal/config"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+)
+
+var logger *zap.Logger
+
+// 初始化logger, 该函数在main函数之前执行
+func init() {
+	encoderConfig := zap.NewProductionEncoderConfig()
+	// 设置日志时间格式
+	encoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder
+	// 设置encoder=JSONEncoder
+	encoder := zapcore.NewJSONEncoder(encoderConfig)
+	conf := config.GetConfig()
+	logPath := conf.LogPath
+	file, _ := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	fileWriteSyncer := zapcore.AddSync(file)
+	// 创建zap core，将文件写入和控制台输出写入到core中
+	core := zapcore.NewTee(
+		zapcore.NewCore(encoder, fileWriteSyncer, zapcore.DebugLevel),            // 文件写入
+		zapcore.NewCore(encoder, zapcore.AddSync(os.Stdout), zapcore.DebugLevel), // 控制台输出
+	)
+	logger = zap.New(core)
+}
+
+// getCallerInfoForLog 获取调用者信息
+func getCallerInfoForLog() (callerFields []zap.Field) {
+	pc, file, line, ok := runtime.Caller(2) // 回溯2层，拿到写日志的调用函数信息
+	if !ok {
+		return
+	}
+	funcName := runtime.FuncForPC(pc).Name()
+	funcName = path.Base(funcName)
+
+	callerFields = append(callerFields, zap.String("func", funcName), zap.String("file", file), zap.Int("line", line))
+	return
+}
+
+func Info(message string, fields ...zap.Field) {
+	callerFields := getCallerInfoForLog()
+	fields = append(fields, callerFields...)
+	logger.Info(message, fields...)
+}
+
+func Warn(message string, fields ...zap.Field) {
+	callerFields := getCallerInfoForLog()
+	fields = append(fields, callerFields...)
+	logger.Warn(message, fields...)
+}
+
+func Error(message string, fields ...zap.Field) {
+	callerFields := getCallerInfoForLog()
+	fields = append(fields, callerFields...)
+	logger.Error(message, fields...)
+}
+
+func Fatal(message string, fields ...zap.Field) {
+	callerFields := getCallerInfoForLog()
+	fields = append(fields, callerFields...)
+	logger.Fatal(message, fields...)
+}
+
+func Debug(message string, fields ...zap.Field) {
+	callerFields := getCallerInfoForLog()
+	fields = append(fields, callerFields...)
+	logger.Debug(message, fields...)
+}

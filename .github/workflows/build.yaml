@@ -4,10 +4,10 @@ on:
         branches:
             - 'main'
             - 'github-action-test'
+            - 'dev'
     pull_request:
         branches:
             - 'main'
-            - 'github-action-test'
 jobs:
     build:
         runs-on: self-hosted
@@ -31,8 +31,12 @@ jobs:
                 fi
             - name: Run go vet
               run: go vet ./...
+
+            - name: Run go test
+              run: go test ./test
+
             - name: Build
-              run: go build -o gochat-backend main.go
+              run: go build -o gochat-backend cmd/main.go
 
 
 
