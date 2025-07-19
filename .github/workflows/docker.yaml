@@ -3,9 +3,13 @@ name: Docker Build and Push
 on:
   workflow_dispatch:
     inputs:
+        branch:
+          description: 'branch'
+          required: true
+          default: 'github-action-test'
         name:
-          description: 'tag'
-          required: false
+          description: 'docker image tag'
+          required: true
           default: 'latest'
 jobs:
   build-and-push:
@@ -13,6 +17,8 @@ jobs:
     steps: 
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Build Docker image
