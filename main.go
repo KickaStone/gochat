@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -14,5 +15,8 @@ func main() {
 			"message": "Welcome to gochat backend!",
 		})
 	})
-	server.Run(":8080")
+	err := server.Run(":8080")
+	if err != nil {
+		log.Fatal(err)
+	}
 }
