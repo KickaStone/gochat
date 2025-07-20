@@ -4,10 +4,26 @@ on:
         branches:
             - 'main'
             - 'github-action-test'
+        paths-ignore:
+            - '**/*.md'
+            - '**/*.txt'
+            - '**/*.yaml'
+            - '**/*.yml'
+            - '**/*.json'
+            - '**/*.toml'
+            - '**/*.sh'
     pull_request:
         branches:
             - 'main'
             - 'github-action-test'
+        paths-ignore:
+            - '**/*.md'
+            - '**/*.txt'
+            - '**/*.yaml'
+            - '**/*.yml'
+            - '**/*.json'
+            - '**/*.toml'
+            - '**/*.sh'
 jobs:
     build:
         runs-on: self-hosted

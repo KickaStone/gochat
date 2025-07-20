@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
         branch:
-          description: 'branch'
+          description: 'The branch, tag or SHA to checkout.'
           required: true
-          default: 'github-action-test'
+          default: 'dev'
         tag_name:
-          description: 'docker image tag'
+          description: 'The tag name for the docker image.'
           required: true
           default: 'latest'
 jobs:
@@ -18,7 +18,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ inputs.branch }} # 分支
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Login to Private Registry with ROLE PUSHER
