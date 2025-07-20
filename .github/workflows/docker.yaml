@@ -7,7 +7,7 @@ on:
           description: 'branch'
           required: true
           default: 'github-action-test'
-        name:
+        tag_name:
           description: 'docker image tag'
           required: true
           default: 'latest'
@@ -26,6 +26,6 @@ jobs:
       - name: Login to Private Registry with ROLE PULLER
         run: docker login ${{ secrets.DOCKER_PULL_REGISTRY }} -u ${{ secrets.DOCKER_PULL_USERNAME }} -p ${{ secrets.DOCKER_PULL_PASSWORD }}
       - name: Build Docker image
-        run: docker build -t ${{ secrets.DOCKER_REGISTRY }}/${{ secrets.DOCKER_REPO }}:${{ inputs.name }} .
+        run: docker build -t ${{ secrets.DOCKER_PUSH_REGISTRY }}/${{ secrets.DOCKER_REPO }}:${{ inputs.tag_name }} .
       - name: Push Docker image
-        run: docker push ${{ secrets.DOCKER_REGISTRY }}/${{ secrets.DOCKER_REPO }}:${{ inputs.name }}
+        run: docker push ${{ secrets.DOCKER_PUSH_REGISTRY }}/${{ secrets.DOCKER_REPO }}:${{ inputs.tag_name }}
