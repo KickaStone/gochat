@@ -1,23 +1,45 @@
 package main
 
 import (
-	"net/http"
+	"fmt"
+	"os"
+	"os/signal"
+	"syscall"
 
-	"github.com/gin-gonic/gin"
-	logger "github.com/kickastone/gochat/pkg/zlog"
+	"github.com/kickastone/gochat/internal/config"
+	"github.com/kickastone/gochat/internal/server"
+	myredis "github.com/kickastone/gochat/internal/service/redis"
+	"github.com/kickastone/gochat/pkg/zlog"
 	"go.uber.org/zap"
 )
 
 func main() {
-	// create a server listen on port 8080
-	server := gin.Default()
-	server.GET("/", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{
-			"message": "Welcome to gochat backend!",
-		})
-	})
-	err := server.Run(":8080")
-	if err != nil {
-		logger.Fatal("Failed to start server", zap.Error(err))
+	conf := config.GetConfig()
+	host := conf.MainConfig.Host
+	port := conf.MainConfig.Port
+	// kafka 初始化
+
+	go func() {
+		if err := server.GE.RunTLS(fmt.Sprintf("%s:%d", host, port), conf.MainConfig.CertFile, conf.MainConfig.KeyFile); err != nil {
+			zlog.Fatal("Failed to start server", zap.Error(err))
+			return
+		}
+	}()
+
+	// 信号监听
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+
+	// 等待信号
+	<-quit
+
+	zlog.Info("关闭服务器...")
+
+	if err := myredis.DeleteAllRedisKeys(); err != nil {
+		zlog.Error("删除redis缓存失败", zap.Error(err))
+	} else {
+		zlog.Info("删除redis缓存成功")
 	}
+
+	zlog.Info("服务器关闭成功")
 }

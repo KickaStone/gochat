@@ -3,6 +3,8 @@
 appName = "GoChat"
 host = "localhost"
 port = 8080
+certFile = "./cert/chat.example.com.crt"
+keyFile = "./cert/chat.example.com.key"
 
 # MySQL database configuration
 [mysqlConfig]
@@ -28,7 +30,7 @@ templateCode = "SMS_123456789"
 
 # Log configuration
 [logConfig]
-logPath = "./logs"
+logPath = "./logs/gochat.log"
 
 # Kafka configuration
 [kafkaConfig]

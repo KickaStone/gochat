@@ -3,6 +3,8 @@
 appName = "GoChat"
 host = "0.0.0.0"
 port = 8080
+certFile = "/app/cert/chat.example.com.crt"
+keyFile = "/app/cert/chat.example.com.key"
 
 # MySQL database configuration
 [mysqlConfig]
