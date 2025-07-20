@@ -41,7 +41,7 @@ type GroupInfo struct {
 }
 
 // UserContact 联系人
-type UserContace struct {
+type UserContact struct {
 	ID          int64          `gorm:"column:id;primaryKey;comment:联系人ID，自增"`
 	UserID      string         `gorm:"column:user_id;index;type:char(20);not null;comment:用户唯一	ID"`
 	ContactID   string         `gorm:"column:contact_id;index;type:char(20);not null;comment:联系人ID"`

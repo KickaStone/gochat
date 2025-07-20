@@ -71,7 +71,7 @@ func LoadConfig() error {
 	configPath := os.Getenv("CONFIG_PATH")
 	if configPath == "" {
 		// use default config
-		configPath = "config/config.toml"
+		configPath = "../config/default.toml"
 		// log.Fatal("CONFIG_PATH is not set")
 		// return errors.New("CONFIG_PATH is not set")
 	}

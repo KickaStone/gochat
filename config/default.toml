@@ -23,7 +23,7 @@ db = 0
 [autoCodeConfig]
 accessKeyID = "your_access_key_id"
 accessKeySecret = "your_access_key_secret"
-signName = "GoChat"
+signName = "gochat"
 templateCode = "SMS_123456789"
 
 # Log configuration
