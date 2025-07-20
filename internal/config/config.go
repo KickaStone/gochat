@@ -1,7 +1,6 @@
 package config
 
 import (
-	"errors"
 	"log"
 	"os"
 	"time"
@@ -71,8 +70,10 @@ var config *Config
 func LoadConfig() error {
 	configPath := os.Getenv("CONFIG_PATH")
 	if configPath == "" {
-		log.Fatal("CONFIG_PATH is not set")
-		return errors.New("CONFIG_PATH is not set")
+		// use default config
+		configPath = "config/config.toml"
+		// log.Fatal("CONFIG_PATH is not set")
+		// return errors.New("CONFIG_PATH is not set")
 	}
 	if _, err := toml.DecodeFile(configPath, &config); err != nil {
 		log.Fatal(err.Error())

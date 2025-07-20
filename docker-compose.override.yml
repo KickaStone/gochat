@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  # 开发环境下的GoChat应用配置
+  gochat-app:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    volumes:
+      - .:/app
+      - gochat-logs:/app/logs
+      - gochat-static:/app/static
+    environment:
+      - CONFIG_PATH=/app/config/docker.toml
+      - GIN_MODE=debug
+    command: ["go", "run", "./cmd/main.go"]
+    # 开发环境不暴露端口到主机，使用内部网络
+    ports: []
+
+  # 开发环境下的MySQL配置
+  mysql:
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: password123
+      MYSQL_DATABASE: gochat
+      MYSQL_USER: gochat
+      MYSQL_PASSWORD: gochat123
+
+  # 开发环境下的Redis配置
+  redis:
+    ports:
+      - "6379:6379"
+
+  # 开发环境下的Kafka配置
+  kafka:
+    ports:
+      - "9092:9092"
+      - "9101:9101"
+
+  # 开发环境下的Kafka UI配置
+  kafka-ui:
+    ports:
+      - "8081:8080" 

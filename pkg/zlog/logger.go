@@ -1,5 +1,5 @@
 // zap logger
-package util
+package zlog
 
 import (
 	"os"
@@ -7,11 +7,13 @@ import (
 	"runtime"
 
 	"github.com/kickastone/gochat/internal/config"
+	"github.com/natefinch/lumberjack"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
 
 var logger *zap.Logger
+var logPath string
 
 // 初始化logger, 该函数在main函数之前执行
 func init() {
@@ -21,15 +23,29 @@ func init() {
 	// 设置encoder=JSONEncoder
 	encoder := zapcore.NewJSONEncoder(encoderConfig)
 	conf := config.GetConfig()
-	logPath := conf.LogPath
-	file, _ := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
-	fileWriteSyncer := zapcore.AddSync(file)
+	logPath = conf.LogPath
+
+	// 使用支持日志轮转的文件写入器
+	fileWriteSyncer := getFileLogWriter()
+
 	// 创建zap core，将文件写入和控制台输出写入到core中
 	core := zapcore.NewTee(
-		zapcore.NewCore(encoder, fileWriteSyncer, zapcore.DebugLevel),            // 文件写入
+		zapcore.NewCore(encoder, fileWriteSyncer, zapcore.DebugLevel),            // 文件写入（支持轮转）
 		zapcore.NewCore(encoder, zapcore.AddSync(os.Stdout), zapcore.DebugLevel), // 控制台输出
 	)
 	logger = zap.New(core)
+}
+
+func getFileLogWriter() (writeSyncer zapcore.WriteSyncer) {
+	lumberJackLogger := &lumberjack.Logger{
+		Filename:   logPath,
+		MaxSize:    100, // 单个文件最大100M
+		MaxBackups: 60,  // 多于60个日志文件后，清理较旧的日志
+		MaxAge:     1,   // 一天一切割
+		Compress:   false,
+	}
+
+	return zapcore.AddSync(lumberJackLogger)
 }
 
 // getCallerInfoForLog 获取调用者信息

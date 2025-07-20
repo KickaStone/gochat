@@ -1,0 +1,46 @@
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Test
+test/
+*_test.go
+coverage.out
+
+# Build
+tmp/
+dist/
+build/
+
+# Dependencies
+vendor/
+
+# Environment
+.env
+.env.local
+
+# Documentation
+README.md
+*.md
+
+# Air
+.air.toml 
