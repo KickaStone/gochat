@@ -2,6 +2,7 @@ package gorm
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -10,10 +11,12 @@ import (
 	"github.com/kickastone/gochat/internal/dto/request"
 	"github.com/kickastone/gochat/internal/dto/respond"
 	"github.com/kickastone/gochat/internal/model"
+	myredis "github.com/kickastone/gochat/internal/service/redis"
 	"github.com/kickastone/gochat/pkg/constants"
 	"github.com/kickastone/gochat/pkg/enum"
 	"github.com/kickastone/gochat/pkg/util/random"
 	"github.com/kickastone/gochat/pkg/zlog"
+	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 )
 
@@ -122,4 +125,81 @@ func (u *userInforService) Register(registerReq request.RegisterRequest) (string
 	registerRsp.CreatedAt = fmt.Sprintf("%d.%d.%d", year, month, day)
 
 	return "注册成功", registerRsp, 0
+}
+
+// UpdateUserInfo 修改用户信息
+func (u *userInforService) UpdateUserInfo(updateReq request.UpdateUserInfoRequest) (string, int) {
+	var user model.UserInfo
+	res := dao.GormDB.First(&user, "uuid = ?", updateReq.UUID)
+	if res.Error != nil {
+		zlog.Error(res.Error.Error())
+		return constants.SYSTEM_ERROR, -1
+	}
+	if updateReq.Nickname != "" {
+		user.Nickname = updateReq.Nickname
+	}
+	if updateReq.Avatar != "" {
+		user.Avatar = updateReq.Avatar
+	}
+	if updateReq.Email != "" {
+		user.Email = updateReq.Email
+	}
+	if updateReq.Birthday != "" {
+		user.Birthday = updateReq.Birthday
+	}
+	if updateReq.Signature != "" {
+		user.Signature = updateReq.Signature
+	}
+
+	res = dao.GormDB.Save(&user)
+	if res.Error != nil {
+		zlog.Error(res.Error.Error())
+		return constants.SYSTEM_ERROR, -1
+	}
+
+	return "修改用户信息成功", 0
+}
+
+func (u *userInforService) GetUserInfo(uuid string) (string, *respond.GetUserInfoRespond, int) {
+	// redis
+	zlog.Info(fmt.Sprintf("查询用户信息 uuid: %s", uuid))
+	rspString, err := myredis.GetKeyOrError("user_info_" + uuid)
+	if err != nil {
+		// 如果redis中没有，则从数据库中查询
+		if err == redis.Nil {
+
+			var user model.UserInfo
+			res := dao.GormDB.First(&user, "uuid = ?", uuid)
+			if res.Error != nil {
+				zlog.Error(res.Error.Error())
+				return constants.SYSTEM_ERROR, nil, -1
+			}
+
+			getUserInfoRsp := &respond.GetUserInfoRespond{
+				UUID:      user.UUID,
+				Nickname:  user.Nickname,
+				Telephone: user.Telephone,
+				Avatar:    user.Avatar,
+				Email:     user.Email,
+				Gender:    user.Gender,
+				Birthday:  user.Birthday,
+				Signature: user.Signature,
+				CreatedAt: user.CreatedAt.Format("2006-01-02 15:04:05"),
+				IsAdmin:   user.IsAdmin,
+				Status:    user.Status,
+			}
+			return "获取用户信息成功", getUserInfoRsp, 0
+		}
+		zlog.Error(err.Error())
+		return constants.SYSTEM_ERROR, nil, -1
+	}
+
+	var rsp respond.GetUserInfoRespond
+	err = json.Unmarshal([]byte(rspString), &rsp)
+	if err != nil {
+		zlog.Error(err.Error())
+		return constants.SYSTEM_ERROR, nil, -1
+	}
+
+	return "获取用户信息成功", &rsp, 0
 }

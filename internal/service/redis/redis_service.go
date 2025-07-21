@@ -54,9 +54,6 @@ func GetKeyOrDefault(key string) (string, error) {
 // GetKeyOrError 获取键值对，key不存在时返回错误
 func GetKeyOrError(key string) (string, error) {
 	value, err := redisClient.Get(ctx, key).Result()
-	if err == redis.Nil {
-		return "", errors.New("key不存在")
-	}
 	return value, err
 }
 

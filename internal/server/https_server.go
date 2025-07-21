@@ -22,4 +22,8 @@ func init() {
 	// 注册登录
 	GE.POST("/login", v1.Login)
 	GE.POST("/register", v1.Register)
+
+	// 用户信息
+	GE.POST("/user/getUserInfo", v1.GetUserInfo)
+	GE.POST("/user/updateUserInfo", v1.UpdateUserInfo)
 }
