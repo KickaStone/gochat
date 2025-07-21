@@ -4,6 +4,7 @@ on:
         branches:
             - 'main'
             - 'github-action-test'
+            - 'dev'
         paths-ignore:
             - '**/*.md'
             - '**/*.txt'
@@ -16,6 +17,7 @@ on:
         branches:
             - 'main'
             - 'github-action-test'
+            - 'dev'
         paths-ignore:
             - '**/*.md'
             - '**/*.txt'
