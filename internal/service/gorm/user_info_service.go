@@ -170,6 +170,11 @@ func (u *userInforService) GetUserInfo(uuid string) (string, *respond.GetUserInf
 
 			var user model.UserInfo
 			res := dao.GormDB.First(&user, "uuid = ?", uuid)
+			if errors.Is(res.Error, gorm.ErrRecordNotFound) {
+				zlog.Error("用户不存在")
+				return "用户不存在", nil, -2
+			}
+
 			if res.Error != nil {
 				zlog.Error(res.Error.Error())
 				return constants.SYSTEM_ERROR, nil, -1
