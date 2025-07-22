@@ -25,7 +25,7 @@ services:
       - gochat-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8080/"]
+      test: ["CMD", "curl", "-f", "-k", "-s", "https://localhost:8080/health"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -44,7 +44,6 @@ services:
       - "3306:3306"
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     networks:
       - gochat-network
     restart: unless-stopped

@@ -94,7 +94,7 @@ func (u *userInforService) Register(registerReq request.RegisterRequest) (string
 
 	// gorm创建用户
 	var newUser model.UserInfo
-	newUser.UUID = random.GetNowAndLenRandomString(11)
+	newUser.UUID = random.GetUUID()
 	newUser.Telephone = registerReq.Telephone
 	newUser.Password = registerReq.Password
 	newUser.Nickname = registerReq.Nickname
@@ -170,6 +170,11 @@ func (u *userInforService) GetUserInfo(uuid string) (string, *respond.GetUserInf
 
 			var user model.UserInfo
 			res := dao.GormDB.First(&user, "uuid = ?", uuid)
+			if errors.Is(res.Error, gorm.ErrRecordNotFound) {
+				zlog.Error("用户不存在")
+				return "用户不存在", nil, -2
+			}
+
 			if res.Error != nil {
 				zlog.Error(res.Error.Error())
 				return constants.SYSTEM_ERROR, nil, -1

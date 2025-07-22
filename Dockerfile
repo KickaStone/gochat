@@ -38,7 +38,7 @@ RUN echo "https://mirrors.aliyun.com/alpine/v3.22/main" > /etc/apk/repositories 
     echo "https://mirrors.tuna.tsinghua.edu.cn/alpine/v3.22/community" >> /etc/apk/repositories
 
 # 更新包索引并安装必要的运行时依赖
-RUN apk update && apk --no-cache add ca-certificates tzdata
+RUN apk update && apk --no-cache add ca-certificates tzdata curl
 
 # 创建非root用户
 RUN addgroup -g 1001 -S gochat && \
@@ -62,7 +62,7 @@ EXPOSE 8080
 
 # 健康检查
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:8080/ || exit 1
+    CMD curl -f -k -s https://localhost:8080/health || exit 1
 
 # 启动应用
 CMD ["./gochat-backend"] 

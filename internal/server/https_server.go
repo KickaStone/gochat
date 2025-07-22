@@ -1,6 +1,8 @@
 package server
 
 import (
+	"net/http"
+
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	v1 "github.com/kickastone/gochat/api/v1"
@@ -19,6 +21,11 @@ func init() {
 	GE.Use(cors.New(corsConfig))
 	GE.Use(ssl.TLSHandler(config.GetConfig().MainConfig.Host, config.GetConfig().MainConfig.Port))
 
+	// 健康检查
+	GE.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"message": "ok"})
+	})
+
 	// 注册登录
 	GE.POST("/login", v1.Login)
 	GE.POST("/register", v1.Register)
@@ -26,4 +33,12 @@ func init() {
 	// 用户信息
 	GE.POST("/user/getUserInfo", v1.GetUserInfo)
 	GE.POST("/user/updateUserInfo", v1.UpdateUserInfo)
+
+	// 群组管理
+	GE.POST("/group/createGroup", v1.CreateGroup)
+	GE.POST("/group/loadMyGroup", v1.LoadMyGroup)
+	GE.POST("/group/checkGroupAddMode", v1.CheckGroupAddMode)
+	GE.POST("/group/enterGroupDirectly", v1.EnterGroupDirectly)
+	GE.POST("/group/leaveGroup", v1.LeaveGroup)
+
 }

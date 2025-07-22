@@ -11,7 +11,7 @@ RUN echo "https://mirrors.aliyun.com/alpine/v3.22/main" > /etc/apk/repositories 
     echo "https://mirrors.tuna.tsinghua.edu.cn/alpine/v3.22/community" >> /etc/apk/repositories
 
 # 更新包索引并安装必要的系统依赖和开发工具
-RUN apk update && apk add --no-cache git ca-certificates tzdata wget
+RUN apk update && apk add --no-cache git ca-certificates tzdata curl
 
 # 设置go代理
 RUN go env -w GOPROXY=https://goproxy.cn,direct
@@ -33,6 +33,10 @@ RUN mkdir -p /app/logs /app/static/avatars /app/static/files
 
 # 暴露端口
 EXPOSE 8080
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD curl -f -k -s https://localhost:8080/health || exit 1
 
 # 使用air进行热重载
 CMD ["air"] 

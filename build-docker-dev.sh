@@ -21,12 +21,6 @@ check_registry_login() {
     if ! docker info | grep -q "nexus3.kksk.dev"; then
         echo "Warning: Not logged in to nexus3.kksk.dev"
         echo "Please run: ./docker-login.sh"
-        echo "Or manually login with: docker login nexus3.kksk.dev"
-        read -p "Do you want to login now? (y/n): " -n 1 -r
-        echo
-        if [[ $REPLY =~ ^[Yy]$ ]]; then
-            ./docker-login.sh
-        fi
     fi
 }
 
@@ -54,7 +48,7 @@ show_help() {
 build_images() {
     echo "Building Docker images..."
     check_registry_login
-    docker-compose build
+    docker-compose build --no-cache
 }
 
 # 函数：启动服务
