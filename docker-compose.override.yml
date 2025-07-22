@@ -13,8 +13,6 @@ services:
     environment:
       - CONFIG_PATH=/app/config/docker.toml
       - GIN_MODE=debug
-    command: ["go", "run", "./cmd/main.go"]
-    # 开发环境不暴露端口到主机，使用内部网络
     ports: []
 
   # 开发环境下的MySQL配置

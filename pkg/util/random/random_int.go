@@ -6,6 +6,8 @@ import (
 	"math/big"
 	"strconv"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func GetRandomInt(randLen int) int {
@@ -26,4 +28,8 @@ func GetRandomInt(randLen int) int {
 
 func GetNowAndLenRandomString(randLen int) string {
 	return time.Now().Format("20060102") + strconv.Itoa(GetRandomInt(randLen))
+}
+
+func GetUUID() string {
+	return uuid.New().String()
 }

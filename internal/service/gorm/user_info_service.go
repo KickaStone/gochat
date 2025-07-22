@@ -94,7 +94,7 @@ func (u *userInforService) Register(registerReq request.RegisterRequest) (string
 
 	// gorm创建用户
 	var newUser model.UserInfo
-	newUser.UUID = random.GetNowAndLenRandomString(11)
+	newUser.UUID = random.GetUUID()
 	newUser.Telephone = registerReq.Telephone
 	newUser.Password = registerReq.Password
 	newUser.Nickname = registerReq.Nickname

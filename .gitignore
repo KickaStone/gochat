@@ -33,3 +33,8 @@ go.work.sum
 
 # cert
 cert/
+
+# air
+tmp/
+
+logs/
