@@ -18,12 +18,22 @@ type contactService struct {
 
 var ContactService = &contactService{}
 
-// GetContactInfo 获取联系人信息
-func (c *contactService) GetUserList(ownerID string) (string, []respond.MyUserListRespond, int) {
+// getContactListByType 根据联系人类型获取联系人列表的通用方法
+func (c *contactService) getContactListByType(ownerID string, contactType int) ([]model.UserContact, error) {
 	var contactList []model.UserContact
-	res := dao.GormDB.Order("created_at DESC").Where("user_id = ? AND contact_type = ? AND status != ?", ownerID, enum.CONTACT_TYPE_USER, enum.CONTACT_STATUS_DELETE).Find(&contactList)
+	res := dao.GormDB.Order("created_at DESC").Where("user_id = ? AND contact_type = ? AND status != ?", ownerID, contactType, enum.CONTACT_STATUS_DELETE).Find(&contactList)
 	if res.Error != nil {
 		zlog.Error(res.Error.Error())
+		return nil, res.Error
+	}
+	return contactList, nil
+}
+
+// GetUserList 获取联系人信息
+// nolint:dupl
+func (c *contactService) GetUserList(ownerID string) (string, []respond.MyUserListRespond, int) {
+	contactList, err := c.getContactListByType(ownerID, enum.CONTACT_TYPE_USER)
+	if err != nil {
 		return constants.SYSTEM_ERROR, nil, -1
 	}
 
@@ -47,11 +57,10 @@ func (c *contactService) GetUserList(ownerID string) (string, []respond.MyUserLi
 }
 
 // LoadMyJoinedGroup 获取我加入的群组信息
+// nolint:dupl
 func (c *contactService) LoadMyJoinedGroup(ownerID string) (string, []respond.MyGroupListRespond, int) {
-	var contactList []model.UserContact
-	res := dao.GormDB.Order("created_at DESC").Where("user_id = ? AND contact_type = ? AND status != ?", ownerID, enum.CONTACT_TYPE_GROUP, enum.CONTACT_STATUS_DELETE).Find(&contactList)
-	if res.Error != nil {
-		zlog.Error(res.Error.Error())
+	contactList, err := c.getContactListByType(ownerID, enum.CONTACT_TYPE_GROUP)
+	if err != nil {
 		return constants.SYSTEM_ERROR, nil, -1
 	}
 
@@ -81,21 +90,21 @@ func (c *contactService) GetContactInfo(contactID string) (string, respond.GetCo
 		zlog.Error(res.Error.Error())
 		return constants.SYSTEM_ERROR, respond.GetContactInfoRespond{}, -1
 	}
-	if user.Status != enum.USER_STATUS_DISABLE {
-		return "获取联系人信息成功", respond.GetContactInfoRespond{
-			ContactID:        user.UUID,
-			ContactName:      user.Nickname,
-			ContactAvatar:    user.Avatar,
-			ContactBirthday:  user.Birthday,
-			ContactEmail:     user.Email,
-			ContactPhone:     user.Telephone,
-			ContactGender:    user.Gender,
-			ContactSignature: user.Signature,
-		}, 0
-	} else {
+	if user.Status == enum.USER_STATUS_DISABLE {
 		zlog.Info("用户已禁用")
 		return "用户已禁用", respond.GetContactInfoRespond{}, -1
 	}
+
+	return "获取联系人信息成功", respond.GetContactInfoRespond{
+		ContactID:        user.UUID,
+		ContactName:      user.Nickname,
+		ContactAvatar:    user.Avatar,
+		ContactBirthday:  user.Birthday,
+		ContactEmail:     user.Email,
+		ContactPhone:     user.Telephone,
+		ContactGender:    user.Gender,
+		ContactSignature: user.Signature,
+	}, 0
 }
 
 func (c *contactService) ApplyContact(req request.ApplyContactRequest) (string, int) {
@@ -103,7 +112,7 @@ func (c *contactService) ApplyContact(req request.ApplyContactRequest) (string, 
 	var contact model.UserContact
 	err := dao.GormDB.First(&contact, "user_id = ? AND contact_id = ? AND contact_type = ?", req.OwnerID, req.ContactID, req.ContactType).Error
 	if err == nil {
-		return "已存在", 0
+		return "联系人已存在", 0
 	}
 
 	// 判断是否已申请过
@@ -269,15 +278,14 @@ func (c *contactService) RejectContactApply(applyID string) (string, int) {
 
 // DeleteContact 删除联系人
 func (c *contactService) DeleteContact(ownerID string, contactID string) (string, int) {
-	var contact model.UserContact
-	err := dao.GormDB.First(&contact, "user_id = ? AND contact_id = ? AND contact_type = ?", ownerID, contactID, enum.CONTACT_TYPE_USER).Error
+
+	err := dao.GormDB.Where("user_id = ? AND contact_id = ? AND contact_type = ?", ownerID, contactID, enum.CONTACT_TYPE_USER).Delete(&model.UserContact{}).Error
 	if err != nil {
 		zlog.Error(err.Error())
 		return constants.SYSTEM_ERROR, -1
 	}
 
-	contact.Status = enum.CONTACT_STATUS_DELETE
-	err = dao.GormDB.Save(&contact).Error
+	err = dao.GormDB.Where("user_id = ? AND contact_id = ? AND contact_type = ?", contactID, ownerID, enum.CONTACT_TYPE_USER).Delete(&model.UserContact{}).Error
 	if err != nil {
 		zlog.Error(err.Error())
 		return constants.SYSTEM_ERROR, -1
