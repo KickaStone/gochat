@@ -60,10 +60,10 @@ type UserContact struct {
 type ContactApply struct {
 	ID          int64          `gorm:"column:id;primaryKey;comment:申请ID"`
 	UUID        string         `gorm:"column:uuid;uniqueIndex;type:char(36);comment:申请UUID"`
-	UserID      string         `gorm:"column:user_id;index;type:char(20);not null;comment:申请人ID"`
-	ContactID   string         `gorm:"column:contact_id;index;type:char(20);not null;comment:被申请人ID"`
+	UserID      string         `gorm:"column:user_id;index;type:char(36);not null;comment:申请人ID"`
+	ContactID   string         `gorm:"column:contact_id;index;type:char(36);not null;comment:被申请人ID"`
 	ContactType int8           `gorm:"column:contact_type;not null;comment:申请类型"`
-	Status      int8           `gorm:"column:status;not null;comment:申请状态"`
+	Status      int8           `gorm:"column:status;not null;comment:申请状态 0:待处理 1:已同意 2:已拒绝"`
 	Message     string         `gorm:"column:message;type:varchar(100);comment:申请消息"`
 	LastApplyAt time.Time      `gorm:"column:last_apply_at;type:datetime;not null;comment:最后申请时间"`
 	DeletedAt   gorm.DeletedAt `gorm:"column:deleted_at;type:datetime;index;comment:删除时间"`
