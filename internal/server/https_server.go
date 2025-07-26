@@ -41,4 +41,16 @@ func init() {
 	GE.POST("/group/enterGroupDirectly", v1.EnterGroupDirectly)
 	GE.POST("/group/leaveGroup", v1.LeaveGroup)
 
+	// 联系人管理
+	GE.POST("/contact/getUserList", v1.GetUserList)
+	GE.POST("/contact/loadMyJoinedGroup", v1.LoadMyJoinedGroup)
+	GE.POST("/contact/getContactInfo", v1.GetContactInfo)
+	GE.POST("/contact/deleteContact", v1.DeleteContact)
+	GE.POST("/contact/blackContact", v1.BlackContact)
+
+	// 申请管理
+	GE.POST("/contact/applyContact", v1.ApplyContact)
+	GE.POST("/contact/getContactApplyList", v1.GetContactApplyList)
+	GE.POST("/contact/passContactApply", v1.PassContactApply)
+	GE.POST("/contact/rejectContactApply", v1.RejectContactApply)
 }
