@@ -8,6 +8,7 @@ import (
 	"github.com/kickastone/gochat/internal/dao"
 	"github.com/kickastone/gochat/internal/dto/request"
 	"github.com/kickastone/gochat/internal/dto/respond"
+	"github.com/kickastone/gochat/internal/errs"
 	"github.com/kickastone/gochat/internal/model"
 	myredis "github.com/kickastone/gochat/internal/service/redis"
 	"github.com/kickastone/gochat/pkg/constants"
@@ -39,7 +40,7 @@ func (s *sessionService) CreateSession(req request.CreateSessionRequest) (string
 
 	if receiveUser.Status == enum.USER_STATUS_DISABLE {
 		zlog.Error("接收用户已被禁用")
-		return "该用户已被禁用", "", -2
+		return errs.SessionCreateFailed, "", -2
 	}
 
 	// 可选检查是否为好友，有没有被拉黑
@@ -62,7 +63,7 @@ func (s *sessionService) CreateSession(req request.CreateSessionRequest) (string
 		zlog.Error(err.Error())
 	}
 
-	return "会话创建成功", session.UUID, 0
+	return errs.SessionCreateAllowed, session.UUID, 0
 }
 
 func (s *sessionService) CheckOpenSessionAllowed(sendID, receivedID string) (string, bool, int) {
@@ -90,7 +91,7 @@ func (s *sessionService) CheckOpenSessionAllowed(sendID, receivedID string) (str
 		return "对方已被禁用, 无法发起会话", false, -2
 	}
 
-	return "可以发起会话", true, 0
+	return errs.SessionCreateAllowed, true, 0
 }
 
 func (s *sessionService) OpenSession(req request.OpenSessionRequest) (string, string, int) {
@@ -104,10 +105,9 @@ func (s *sessionService) OpenSession(req request.OpenSessionRequest) (string, st
 				if errors.Is(res.Error, gorm.ErrRecordNotFound) {
 					zlog.Info("会话不存在，创建会话")
 					return s.CreateSession(request.CreateSessionRequest(req))
-				} else {
-					zlog.Error(res.Error.Error())
-					return constants.SYSTEM_ERROR, "", -1
 				}
+				zlog.Error(res.Error.Error())
+				return constants.SYSTEM_ERROR, "", -1
 			}
 			return "会话创建成功", session.UUID, 0
 		}
@@ -118,22 +118,21 @@ func (s *sessionService) OpenSession(req request.OpenSessionRequest) (string, st
 	if err := json.Unmarshal([]byte(rspString), &session); err != nil {
 		zlog.Error(err.Error())
 	}
-	return "会话创建成功", session.UUID, 0
+	return errs.SessionCreateAllowed, session.UUID, 0
 }
 
-func (s *sessionService) GetUserSessionList(owner_id string) (string, []respond.UserSessionListRespond, int) {
-	rspString, err := myredis.GetKeyOrError("group_session_list_" + owner_id)
+func (s *sessionService) GetUserSessionList(ownerID string) (string, []respond.UserSessionListRespond, int) {
+	rspString, err := myredis.GetKeyOrError("group_session_list_" + ownerID)
 	if err != nil {
 		if errors.Is(err, redis.Nil) {
 			var sessionList []model.Session
-			if res := dao.GormDB.Order("created_at desc").Where("send_id = ?", owner_id).Find(&sessionList); res.Error != nil {
+			if res := dao.GormDB.Order("created_at desc").Where("send_id = ?", ownerID).Find(&sessionList); res.Error != nil {
 				if errors.Is(res.Error, gorm.ErrRecordNotFound) {
 					zlog.Info("未创建会话")
 					return "未创建会话", nil, 0
-				} else {
-					zlog.Error(res.Error.Error())
-					return constants.SYSTEM_ERROR, nil, -1
 				}
+				zlog.Error(res.Error.Error())
+				return constants.SYSTEM_ERROR, nil, -1
 			}
 
 			var sessionListRsp []respond.UserSessionListRespond
@@ -141,7 +140,7 @@ func (s *sessionService) GetUserSessionList(owner_id string) (string, []respond.
 				sessionListRsp = append(sessionListRsp, respond.UserSessionListRespond{
 					SessionID: sessionList[i].UUID,
 					Avatar:    sessionList[i].Avatar,
-					UserId:    sessionList[i].SendID,
+					UserID:    sessionList[i].SendID,
 					UserName:  sessionList[i].ReceiveName,
 				})
 			}
@@ -150,15 +149,14 @@ func (s *sessionService) GetUserSessionList(owner_id string) (string, []respond.
 			if err != nil {
 				zlog.Error(err.Error())
 			}
-			if err := myredis.SetKeyWithExpire("session_list_"+owner_id, string(rspString), time.Minute*constants.REDIS_TIMEOUT); err != nil {
+			if err := myredis.SetKeyWithExpire("session_list_"+ownerID, string(rspString), time.Minute*constants.REDIS_TIMEOUT); err != nil {
 				zlog.Error(err.Error())
 			}
 
 			return "获取会话列表成功", sessionListRsp, 0
-		} else {
-			zlog.Error(err.Error())
-			return constants.SYSTEM_ERROR, nil, -1
 		}
+		zlog.Error(err.Error())
+		return constants.SYSTEM_ERROR, nil, -1
 	}
 
 	var rsp []respond.UserSessionListRespond
