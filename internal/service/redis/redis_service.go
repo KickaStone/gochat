@@ -125,7 +125,7 @@ func DelKeyIfExists(key string) error {
 	return nil
 }
 
-func DelKeyWithPattern(pattern string) error {
+func DelKeysWithPattern(pattern string) error {
 	var keys []string
 	var err error
 

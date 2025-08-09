@@ -24,3 +24,14 @@ func TestCreate(t *testing.T) {
 	}
 	_ = dao.GormDB.Create(userInfo)
 }
+
+func TestCreateSession(t *testing.T) {
+	session := &model.Session{
+		SendID:      "1234567890",
+		ReceiveID:   "1234567890",
+		ReceiveName: "apylee",
+		Avatar:      "https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png",
+		CreatedAt:   time.Now(),
+	}
+	_ = dao.GormDB.Create(session)
+}
