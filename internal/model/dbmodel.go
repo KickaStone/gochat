@@ -73,8 +73,8 @@ type ContactApply struct {
 type Session struct {
 	ID          int64          `gorm:"column:id;primaryKey;comment:会话ID"`
 	UUID        string         `gorm:"column:uuid;uniqueIndex;type:char(36);comment:会话UUID"`
-	SendID      string         `gorm:"column:send_id;index;type:char(20);not null;comment:发送者ID"`
-	ReceiveID   string         `gorm:"column:receive_id;index;type:char(20);not null;comment:接收者ID"`
+	SendID      string         `gorm:"column:send_id;index;type:char(36);not null;comment:发送者ID"`
+	ReceiveID   string         `gorm:"column:receive_id;index;type:char(36);not null;comment:接收者ID"`
 	ReceiveName string         `gorm:"column:receive_name;type:varchar(20);not null;comment:接收者名称"`
 	Avatar      string         `gorm:"column:avatar;type:char(255);default:default_avatar.png;not null;comment:头像"`
 	CreatedAt   time.Time      `gorm:"column:created_at;index;type:datetime;comment:创建时间"`
