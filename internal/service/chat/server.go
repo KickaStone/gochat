@@ -162,7 +162,7 @@ func buildMessage(req request.ChatMessageRequest) model.Message {
 		AVdata:     "",
 		CreatedAt:  time.Now(),
 	}
-
+	msg.Content = req.Content
 	msg.SendAvatar = normalizePath(msg.SendAvatar)
 	return msg
 }
@@ -172,6 +172,7 @@ func maybePersist(msg model.Message) error {
 		zlog.Error("消息入库失败: " + res.Error.Error())
 		return res.Error
 	}
+	zlog.Infof("消息入库: %v", msg)
 	return nil
 }
 
@@ -252,16 +253,16 @@ func safeSendBack(c *Client, back *MessageBack) bool {
 
 // func deliverToGroup(s *Server, sendID, recvID string, rsp []byte)
 
-func updateCacheAsync(msg model.Message, rsp any) {
+func updateCacheAsync(msg model.Message, rsp []byte) {
 	go func() {
-		switch v := rsp.(type) {
-		case respond.GetMessageListRespond:
-			key := "message_list_" + msg.SendID + "_" + msg.ReceiveID
-			if err := appendJSONSliceAndSetEx(key, v, 60*time.Second); err != nil {
-				zlog.Error("updateCacheAsync: " + err.Error())
-			}
-		default:
-			zlog.Error("updateCacheAsync: unknown type")
+		var rspData respond.GetMessageListRespond
+		if err := json.Unmarshal(rsp, &rspData); err != nil {
+			zlog.Error("updateCacheAsync: " + err.Error())
+			return
+		}
+		key := "message_list_" + msg.SendID + "_" + msg.ReceiveID
+		if err := appendJSONSliceAndSetEx(key, rspData, 60*time.Second); err != nil {
+			zlog.Error("updateCacheAsync: " + err.Error())
 		}
 	}()
 }

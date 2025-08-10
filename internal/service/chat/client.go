@@ -3,7 +3,6 @@ package chat
 import (
 	"context"
 	"encoding/json"
-	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -130,7 +129,7 @@ func (c *Client) Read() {
 		if err := json.Unmarshal(jsonMessage, &message); err != nil {
 			zlog.Error(err.Error())
 		}
-		log.Println("接受到消息为: ", jsonMessage)
+		// zlog.Debugf("接受到消息为: %v", string(jsonMessage))
 		if messageMode == constants.KAFKA_MODE_CHANNEL {
 			// 如果server的转发channel没满，先把sendto中的给transmit
 			for len(ChatServer.Transmit) < constants.CHANNEL_SIZE && len(c.SendTo) > 0 {
