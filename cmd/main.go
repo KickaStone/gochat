@@ -8,7 +8,9 @@ import (
 
 	"github.com/kickastone/gochat/internal/config"
 	"github.com/kickastone/gochat/internal/server"
+	"github.com/kickastone/gochat/internal/service/chat"
 	myredis "github.com/kickastone/gochat/internal/service/redis"
+	"github.com/kickastone/gochat/pkg/constants"
 	"github.com/kickastone/gochat/pkg/zlog"
 	"go.uber.org/zap"
 )
@@ -18,7 +20,10 @@ func main() {
 	host := conf.MainConfig.Host
 	port := conf.MainConfig.Port
 	// kafka 初始化
-
+	kafkaConfig := conf.KafkaConfig
+	if kafkaConfig.MessageMode == constants.KAFKA_MODE_CHANNEL {
+		go chat.ChatServer.Start()
+	}
 	go func() {
 		if err := server.GE.RunTLS(fmt.Sprintf("%s:%d", host, port), conf.MainConfig.CertFile, conf.MainConfig.KeyFile); err != nil {
 			zlog.Fatal("Failed to start server", zap.Error(err))

@@ -2,6 +2,7 @@
 package zlog
 
 import (
+	"fmt"
 	"os"
 	"path"
 	"runtime"
@@ -67,10 +68,20 @@ func Info(message string, fields ...zap.Field) {
 	logger.Info(message, fields...)
 }
 
+func Infof(format string, args ...interface{}) {
+	callerFields := getCallerInfoForLog()
+	logger.Info(fmt.Sprintf(format, args...), callerFields...)
+}
+
 func Warn(message string, fields ...zap.Field) {
 	callerFields := getCallerInfoForLog()
 	fields = append(fields, callerFields...)
 	logger.Warn(message, fields...)
+}
+
+func Warnf(format string, args ...interface{}) {
+	callerFields := getCallerInfoForLog()
+	logger.Warn(fmt.Sprintf(format, args...), callerFields...)
 }
 
 func Error(message string, fields ...zap.Field) {
@@ -79,14 +90,29 @@ func Error(message string, fields ...zap.Field) {
 	logger.Error(message, fields...)
 }
 
+func Errorf(format string, args ...interface{}) {
+	callerFields := getCallerInfoForLog()
+	logger.Error(fmt.Sprintf(format, args...), callerFields...)
+}
+
 func Fatal(message string, fields ...zap.Field) {
 	callerFields := getCallerInfoForLog()
 	fields = append(fields, callerFields...)
 	logger.Fatal(message, fields...)
 }
 
+func Fatalf(format string, args ...interface{}) {
+	callerFields := getCallerInfoForLog()
+	logger.Fatal(fmt.Sprintf(format, args...), callerFields...)
+}
+
 func Debug(message string, fields ...zap.Field) {
 	callerFields := getCallerInfoForLog()
 	fields = append(fields, callerFields...)
 	logger.Debug(message, fields...)
+}
+
+func Debugf(format string, args ...interface{}) {
+	callerFields := getCallerInfoForLog()
+	logger.Debug(fmt.Sprintf(format, args...), callerFields...)
 }
