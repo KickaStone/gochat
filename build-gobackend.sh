@@ -70,7 +70,7 @@ golangci-lint run
 echo 
 echo "4. Building application..."
 echo "Running go build..."
-go build -o gochat-backend ./cmd/main.go
+go build -o ./bin/gochat-backend ./cmd/main.go
 
 # 5. 运行测试 - 构建成功后运行测试
 echo "5. Running tests..."
@@ -78,4 +78,4 @@ echo "Running go test..."
 go test -v ./...
 
 echo "=== Build completed successfully! ==="
-echo "Executable: ./gochat-backend"
+echo "Executable: ./bin/gochat-backend"

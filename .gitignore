@@ -38,3 +38,5 @@ cert/
 tmp/
 
 logs/
+
+bin/
