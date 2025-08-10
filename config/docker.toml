@@ -34,7 +34,7 @@ logPath = "/app/logs/gochat.log"
 
 # Kafka configuration
 [kafkaConfig]
-messageMode = constants.KAFKA_MODE_CHANNEL
+messageMode = "channel"
 hostPort = "kafka:29092"
 loginTopic = "user_login"
 logoutTopic = "user_logout"
