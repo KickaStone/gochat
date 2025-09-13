@@ -72,10 +72,7 @@ var config *Config
 func LoadConfig() error {
 	configPath := os.Getenv("CONFIG_PATH")
 	if configPath == "" {
-		// use default config
-		configPath = "../config/default.toml"
-		// log.Fatal("CONFIG_PATH is not set")
-		// return errors.New("CONFIG_PATH is not set")
+		log.Fatal("CONFIG_PATH environment variable not set")
 	}
 	if _, err := toml.DecodeFile(configPath, &config); err != nil {
 		log.Fatal(err.Error())
