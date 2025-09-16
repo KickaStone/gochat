@@ -7,7 +7,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/gorilla/websocket"
 	"github.com/kickastone/gochat/internal/dao"
 	"github.com/kickastone/gochat/internal/dto/request"
 	"github.com/kickastone/gochat/internal/dto/respond"
@@ -29,13 +28,19 @@ type Server struct {
 
 var ChatServer *Server
 
+var (
+	TransmitChanSize = 1000
+	LoginChanSize    = 1000
+	LogoutChanSize   = 1000
+)
+
 func init() {
 	ChatServer = &Server{
 		Clients:  make(map[string]*Client),
 		mutex:    &sync.Mutex{},
-		Transmit: make(chan []byte),
-		Login:    make(chan *Client),
-		Logout:   make(chan *Client),
+		Transmit: make(chan []byte, TransmitChanSize),
+		Login:    make(chan *Client, LoginChanSize),
+		Logout:   make(chan *Client, LogoutChanSize),
 	}
 }
 
@@ -98,24 +103,19 @@ func (s *Server) RemoveClient(uuid string) {
 
 func (s *Server) handleLogin(c *Client) {
 	s.mutex.Lock()
-	s.Clients[c.UUID] = c
-	s.mutex.Unlock()
-	zlog.Infof("Client %s login\n", c.UUID)
-	err := c.Conn.WriteMessage(websocket.TextMessage, []byte("Welcome to chat server"))
-	if err != nil {
-		zlog.Errorf("Client %s login failed, error : %v", c.UUID, err.Error())
+	defer s.mutex.Unlock()
+	if _, ok := s.Clients[c.UUID]; ok {
+		zlog.Infof("Client %s already login", c.UUID)
+		s.mutex.Unlock()
+		return
 	}
+	s.Clients[c.UUID] = c
+	zlog.Infof("Client %s login success", c.UUID)
 }
 
 func (s *Server) handleLogout(c *Client) {
-	s.mutex.Lock()
-	delete(s.Clients, c.UUID)
-	s.mutex.Unlock()
-	zlog.Infof("Client %s logout\n", c.UUID)
-	err := c.Conn.WriteMessage(websocket.TextMessage, []byte("Logout success, see you!"))
-	if err != nil {
-		zlog.Errorf("Client %s logout failed, error : %v", c.UUID, err.Error())
-	}
+	s.RemoveClient(c.UUID)
+	zlog.Infof("Client %s remove from server.", c.UUID)
 }
 
 func (s *Server) handleInbound(data []byte) {
@@ -124,7 +124,12 @@ func (s *Server) handleInbound(data []byte) {
 		zlog.Error(err.Error())
 		return
 	}
-	// 目前只处理文本信息
+
+	// check message valid
+	if len(req.Content) == 0 {
+		zlog.Error("handleInbound: content is empty")
+		return
+	}
 	s.processText(req)
 }
 
@@ -214,41 +219,20 @@ func deliverToUser(s *Server, msgID, sendID, recvID string, rsp []byte) {
 
 	// 锁外发送，避免阻塞扩大临界区
 	if recv != nil {
-		safeSendBack(recv, back)
+		sendBack(recv, back)
 	}
 	if send != nil {
-		safeSendBack(send, back) // 后端回显
+		sendBack(send, back) // 后端回显
 	}
 }
 
-func safeSendBack(c *Client, back *MessageBack) bool {
-	if c == nil || back == nil {
-		zlog.Error("safeSendBack: c or back is nil")
+func sendBack(c *Client, back *MessageBack) bool {
+	err := c.Conn.WriteMessage(back.Message)
+	if err != nil {
+		zlog.Error("sendBack failed: " + err.Error())
 		return false
 	}
-	select {
-	case c.SendBack <- back:
-		return true
-	default:
-	}
-
-	t := time.NewTimer(sendBackTimeout)
-	defer func() {
-		if !t.Stop() {
-			select {
-			case <-t.C:
-			default:
-			}
-		}
-	}()
-
-	select {
-	case c.SendBack <- back:
-		return true
-	case <-t.C:
-		zlog.Infof("safeSendBack: drop message msg=%s, client=%s\n", back.UUID, c.UUID)
-		return false
-	}
+	return true
 }
 
 // func deliverToGroup(s *Server, sendID, recvID string, rsp []byte)
@@ -269,6 +253,7 @@ func updateCacheAsync(msg model.Message, rsp []byte) {
 
 func appendJSONSliceAndSetEx[T any](key string, value T, timeout time.Duration) error {
 	rspString, err := myredis.GetKeyOrError(key)
+	zlog.Debugf("appendJSONSliceAndSetEx: %s", rspString)
 	if err != nil {
 		if !errors.Is(err, redis.Nil) {
 			return err

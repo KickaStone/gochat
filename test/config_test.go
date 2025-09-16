@@ -9,7 +9,7 @@ import (
 )
 
 func TestLoadConfig(t *testing.T) {
-	os.Setenv("CONFIG_PATH", "../config/default.toml")
+	os.Setenv("CONFIG_PATH", "../config/docker.toml")
 	err := config.LoadConfig()
 	if err != nil {
 		t.Fatal(err)

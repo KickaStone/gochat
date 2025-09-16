@@ -1,7 +1,7 @@
 package config
 
 import (
-	"log"
+	"fmt"
 	"os"
 	"time"
 
@@ -39,7 +39,9 @@ type AutoCodeConfig struct {
 }
 
 type LogConfig struct {
-	LogPath string `toml:"logPath"`
+	LogPath      string `toml:"logPath"`
+	FileLevel    string `toml:"fileLevel" default:"debug"`
+	ConsoleLevel string `toml:"consoleLevel" default:"debug"`
 }
 
 type KafkaConfig struct {
@@ -69,22 +71,32 @@ type Config struct {
 
 var config *Config
 
+// LoadConfig 从环境变量CONFIG_PATH指定的路径加载配置文件
 func LoadConfig() error {
 	configPath := os.Getenv("CONFIG_PATH")
+	fmt.Printf("configPath: %s\n", configPath)
 	if configPath == "" {
-		log.Fatal("CONFIG_PATH environment variable not set")
+		return fmt.Errorf("CONFIG_PATH environment variable not set")
 	}
 	if _, err := toml.DecodeFile(configPath, &config); err != nil {
-		log.Fatal(err.Error())
-		return err
+		return fmt.Errorf("配置文件解析失败: %v", err)
 	}
 	return nil
 }
 
+// GetConfig 获取当前配置，如果未加载则返回空配置
 func GetConfig() *Config {
 	if config == nil {
 		config = new(Config)
-		_ = LoadConfig()
 	}
 	return config
+}
+
+// GetConfigOrLoad 获取配置，如果未加载则尝试从环境变量加载
+func GetConfigOrLoad() (*Config, error) {
+	config = new(Config)
+	if err := LoadConfig(); err != nil {
+		return nil, err
+	}
+	return config, nil
 }

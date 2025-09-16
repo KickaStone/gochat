@@ -6,6 +6,7 @@ import (
 	"os"
 	"path"
 	"runtime"
+	"time"
 
 	"github.com/kickastone/gochat/internal/config"
 	"github.com/natefinch/lumberjack"
@@ -13,17 +14,20 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
-var logger *zap.Logger
-var logPath string
+var (
+	logTmFmtWithMS = "2006-01-02 15:04:05.000"
+	logger         *zap.Logger
+	logPath        string
+)
 
 // 初始化logger, 该函数在main函数之前执行
-func init() {
-	encoderConfig := zap.NewProductionEncoderConfig()
-	// 设置日志时间格式
-	encoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder
-	// 设置encoder=JSONEncoder
-	encoder := zapcore.NewJSONEncoder(encoderConfig)
-	conf := config.GetConfig()
+func InitLogger(conf *config.Config) {
+	if conf == nil {
+		InitDefaultLogger()
+		return
+	}
+	// 设置encoder
+	encoder := getCustomEncoder()
 	logPath = conf.LogPath
 
 	// 使用支持日志轮转的文件写入器
@@ -35,6 +39,19 @@ func init() {
 		zapcore.NewCore(encoder, zapcore.AddSync(os.Stdout), zapcore.DebugLevel), // 控制台输出
 	)
 	logger = zap.New(core)
+	logger.Info("logger initialized")
+}
+
+func InitDefaultLogger() {
+	// 设置encoder
+	encoder := getCustomEncoder()
+
+	// 只输出到控制台
+	core := zapcore.NewTee(
+		zapcore.NewCore(encoder, zapcore.AddSync(os.Stdout), zapcore.DebugLevel), // 控制台输出
+	)
+	logger = zap.New(core)
+	logger.Info("Default logger initialized")
 }
 
 func getFileLogWriter() (writeSyncer zapcore.WriteSyncer) {
@@ -42,11 +59,45 @@ func getFileLogWriter() (writeSyncer zapcore.WriteSyncer) {
 		Filename:   logPath,
 		MaxSize:    100, // 单个文件最大100M
 		MaxBackups: 60,  // 多于60个日志文件后，清理较旧的日志
-		MaxAge:     1,   // 一天一切割
+		MaxAge:     7,   // 最多保存7天
 		Compress:   false,
 	}
-
 	return zapcore.AddSync(lumberJackLogger)
+}
+
+func getCustomEncoder() zapcore.Encoder {
+	// 自定义时间输出格式
+	customTimeEncoder := func(t time.Time, enc zapcore.PrimitiveArrayEncoder) {
+		enc.AppendString("[" + t.Format(logTmFmtWithMS) + "]")
+	}
+	// 自定义日志级别显示
+	customLevelEncoder := func(level zapcore.Level, enc zapcore.PrimitiveArrayEncoder) {
+		enc.AppendString("[" + level.CapitalString() + "]")
+	}
+
+	// 自定义文件：行号输出项
+	customCallerEncoder := func(caller zapcore.EntryCaller, enc zapcore.PrimitiveArrayEncoder) {
+		// enc.AppendString("[" + l.traceId + "]")
+		enc.AppendString("[" + caller.TrimmedPath() + "]")
+	}
+
+	encoderConf := zapcore.EncoderConfig{
+		CallerKey:      "caller_line", // 打印文件名和行数
+		LevelKey:       "level_name",
+		MessageKey:     "msg",
+		TimeKey:        "ts",
+		StacktraceKey:  "stacktrace",
+		LineEnding:     zapcore.DefaultLineEnding,
+		EncodeTime:     customTimeEncoder,   // 自定义时间格式
+		EncodeLevel:    customLevelEncoder,  // 小写编码器
+		EncodeCaller:   customCallerEncoder, // 全路径编码器
+		EncodeDuration: zapcore.SecondsDurationEncoder,
+		EncodeName:     zapcore.FullNameEncoder,
+	}
+
+	// 开启level大写染色
+	encoderConf.EncodeLevel = zapcore.CapitalColorLevelEncoder
+	return zapcore.NewConsoleEncoder(encoderConf)
 }
 
 // getCallerInfoForLog 获取调用者信息

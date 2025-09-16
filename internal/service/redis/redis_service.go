@@ -9,13 +9,12 @@ import (
 	"github.com/kickastone/gochat/internal/config"
 	"github.com/kickastone/gochat/pkg/zlog"
 	"github.com/redis/go-redis/v9"
-	"go.uber.org/zap"
 )
 
 var redisClient *redis.Client
 var ctx = context.Background()
 
-func init() {
+func InitRedis() {
 	conf := config.GetConfig()
 	host := conf.RedisConfig.Host
 	port := conf.RedisConfig.Port
@@ -32,8 +31,7 @@ func init() {
 
 	_, err := redisClient.Ping(ctx).Result()
 	if err != nil {
-		zlog.Error("Failed to connect to Redis: ", zap.Error(err))
-		return
+		zlog.Fatalf("Failed to connect to Redis: %+v", err)
 	}
 }
 
