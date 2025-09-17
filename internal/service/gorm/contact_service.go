@@ -140,6 +140,7 @@ func (c *contactService) ApplyContact(req request.ApplyContactRequest) (string, 
 		LastApplyAt: time.Now(),
 	}
 
+	zlog.Infof("user contact apply: %+v", apply)
 	// TODO: 群组申请展示（应该查询自己在的群组且有权限的群组）
 
 	err = dao.GormDB.Create(&apply).Error

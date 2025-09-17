@@ -36,9 +36,9 @@ func InitConnection(wsConn *websocket.Conn, handler func(data []byte)) (conn *Co
 		handler:   atomic.Value{},
 	}
 	conn.SetHandler(handler)
-	//启动读协程
+	// 启动读协程
 	go conn.readLoop()
-	//启动写协程
+	// 启动写协程
 	go conn.writeLoop()
 	return
 }
@@ -69,10 +69,10 @@ func (conn *Connection) WriteMessage(data []byte) (err error) {
 
 // 关闭连接
 func (conn *Connection) Close() {
-	//线程安全的Close,可重入
+	// 线程安全的Close,可重入
 	conn.c.Close()
 
-	//只执行一次
+	// 只执行一次
 	conn.mutex.Lock()
 	if !conn.isClosed {
 		close(conn.closeChan)

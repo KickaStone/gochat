@@ -155,11 +155,11 @@ func messageHandler(data []byte) {
 		return
 	}
 	// zlog.Debugf("接受到消息为: %v", string(jsonMessage))
-
-	if config.GetConfig().KafkaConfig.MessageMode == constants.KAFKA_MODE_CHANNEL {
-		// 直接发送到server的transmit通道
+	kafkaMsgMode := config.GetConfig().KafkaConfig.MessageMode
+	switch kafkaMsgMode {
+	case constants.KAFKA_MODE_CHANNEL:
 		ChatServer.SendMessageToTransmit(data)
-	} else if config.GetConfig().KafkaConfig.MessageMode == constants.KAFKA_MODE_KAFKA {
+	case constants.KAFKA_MODE_KAFKA:
 		if err := myKafka.KafkaService.ChatWriter.WriteMessages(ctx, kafka.Message{
 			Key:   []byte(strconv.Itoa(config.GetConfig().KafkaConfig.Partition)),
 			Value: data,
@@ -167,7 +167,7 @@ func messageHandler(data []byte) {
 			zlog.Error(err.Error())
 		}
 		zlog.Info("已发送消息：" + string(data))
-	} else {
+	default:
 		zlog.Error("unsupported message mode")
 	}
 }
