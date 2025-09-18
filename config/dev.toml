@@ -34,7 +34,7 @@ logPath = "./logs/gochat.log"
 
 # Kafka configuration
 [kafkaConfig]
-messageMode = "async"
+messageMode = "channel"
 hostPort = "localhost:9092"
 loginTopic = "user_login"
 logoutTopic = "user_logout"

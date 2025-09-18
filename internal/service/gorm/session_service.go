@@ -7,7 +7,6 @@ import (
 
 	"github.com/kickastone/gochat/internal/dao"
 	"github.com/kickastone/gochat/internal/dto/request"
-	"github.com/kickastone/gochat/internal/dto/respond"
 	"github.com/kickastone/gochat/internal/errs"
 	"github.com/kickastone/gochat/internal/model"
 	myredis "github.com/kickastone/gochat/internal/service/redis"
@@ -15,8 +14,6 @@ import (
 	"github.com/kickastone/gochat/pkg/enum"
 	"github.com/kickastone/gochat/pkg/util/random"
 	"github.com/kickastone/gochat/pkg/zlog"
-	"github.com/redis/go-redis/v9"
-	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
@@ -25,48 +22,49 @@ type sessionService struct {
 
 var SessionService = &sessionService{}
 
-func (s *sessionService) CreateSession(req request.CreateSessionRequest) (string, string, int) {
-	var user model.UserInfo
-	if res := dao.GormDB.Where("uuid = ?", req.SendID).First(&user); res.Error != nil {
-		zlog.Error("发送用户不存在")
-		return constants.SYSTEM_ERROR, "", -1
-	}
+func (s *sessionService) createSession(sendID, recvID string) (msg string, sessionID string, code int) {
+	msg = constants.SYSTEM_ERROR
+	code = 0
 
-	var receiveUser model.UserInfo
-	if res := dao.GormDB.Where("uuid = ?", req.ReceiveID).First(&receiveUser); res.Error != nil {
-		zlog.Error("接收用户不存在")
-		return constants.SYSTEM_ERROR, "", -1
-	}
+	sendUser := UserInfoService.FindUserInfo(sendID)
+	recvUser := UserInfoService.FindUserInfo(recvID)
 
-	if receiveUser.Status == enum.USER_STATUS_DISABLE {
-		zlog.Error("接收用户已被禁用")
-		return errs.SessionCreateFailed, "", -2
+	if sendUser.UUID == "" || recvUser.UUID == "" {
+		zlog.Errorf("用户不存在, sendUser ID %s, recvUser ID %s", sendID, recvID)
 	}
-
-	// 可选检查是否为好友，有没有被拉黑
+	// 检查是否可以发起聊天
+	if msg, ok, code := s.checkOpenSessionAllowed(sendID, recvID); !ok {
+		return msg, "", code
+	}
 
 	var session model.Session
 	session.UUID = random.GetUUID()
-	session.SendID = req.SendID
-	session.ReceiveID = req.ReceiveID
-	session.ReceiveName = user.Nickname
-	session.Avatar = user.Avatar
+	session.SendID = sendID
+	session.ReceiveID = recvID
+	session.ReceiveName = recvUser.Nickname
+	session.Avatar = recvUser.Avatar
 
-	if res := dao.GormDB.Create(&session); res.Error != nil {
-		zlog.Error(res.Error.Error())
-		return constants.SYSTEM_ERROR, "", -1
-	}
-	if err := myredis.DelKeysWithPattern("group_session_list_" + req.SendID); err != nil {
+	err := dao.GormDB.Create(&session).Error
+	if err != nil {
 		zlog.Error(err.Error())
-	}
-	if err := myredis.DelKeysWithPattern("session_list_" + req.ReceiveID); err != nil {
-		zlog.Error(err.Error())
+		return
 	}
 
-	return errs.SessionCreateAllowed, session.UUID, 0
+	sessionJSON, err := json.Marshal(session)
+	if err != nil {
+		zlog.Error(err.Error())
+		return
+	}
+
+	if !myredis.AddSession(sendID, sessionID, string(sessionJSON)) {
+		return
+	}
+
+	msg = errs.OK
+	return
 }
 
-func (s *sessionService) CheckOpenSessionAllowed(sendID, receivedID string) (string, bool, int) {
+func (s *sessionService) checkOpenSessionAllowed(sendID, receivedID string) (string, bool, int) {
 	var contact model.UserContact
 	if res := dao.GormDB.Where("user_id = ? and contact_id = ?", sendID, receivedID).First(&contact); res.Error != nil {
 		if errors.Is(res.Error, gorm.ErrRecordNotFound) {
@@ -91,87 +89,33 @@ func (s *sessionService) CheckOpenSessionAllowed(sendID, receivedID string) (str
 		return "对方已被禁用, 无法发起会话", false, -2
 	}
 
-	return errs.SessionCreateAllowed, true, 0
+	return errs.OK, true, 0
 }
 
 func (s *sessionService) OpenSession(req request.OpenSessionRequest) (string, string, int) {
-	zlog.Info("OpenSession", zap.Any("req", req))
-	rspString, err := myredis.GetKeyOrError("session_" + req.SendID + "_" + req.ReceiveID)
-	if err != nil {
-		if errors.Is(err, redis.Nil) {
-			// redis 中不存在 查找数据库
-			var session model.Session
-			if res := dao.GormDB.Where("send_id = ? and receive_id = ?", req.SendID, req.ReceiveID).First(&session); res.Error != nil {
-				if errors.Is(res.Error, gorm.ErrRecordNotFound) {
-					zlog.Info("会话不存在，创建会话")
-					return s.CreateSession(request.CreateSessionRequest(req))
-				}
-				zlog.Error(res.Error.Error())
-				return constants.SYSTEM_ERROR, "", -1
-			}
-			return "会话创建成功", session.UUID, 0
+	// 检查是否已经创建session
+	zlog.Debugf("OpenSession: %+v", req)
+	var session model.Session
+	if res := dao.GormDB.Where("send_id = ? and receive_id = ?", req.SendID, req.ReceiveID).First(&session); res.Error != nil {
+		if errors.Is(res.Error, gorm.ErrRecordNotFound) {
+			zlog.Info("会话不存在，创建会话")
+			return s.createSession(req.SendID, req.ReceiveID)
 		}
-		zlog.Error(err.Error())
+		zlog.Error(res.Error.Error())
 		return constants.SYSTEM_ERROR, "", -1
 	}
-	var session model.Session
-	if err := json.Unmarshal([]byte(rspString), &session); err != nil {
-		zlog.Error(err.Error())
-	}
-	return errs.SessionCreateAllowed, session.UUID, 0
+	sessionJSON, _ := json.Marshal(session)
+	myredis.AddSession(req.SendID, session.UUID, string(sessionJSON)) // refresh redis
+	return errs.OK, session.UUID, 0
 }
 
-func (s *sessionService) GetUserSessionList(ownerID string) (string, []respond.UserSessionListRespond, int) {
-	rspString, err := myredis.GetKeyOrError("group_session_list_" + ownerID)
-	if err != nil {
-		if errors.Is(err, redis.Nil) {
-			var sessionList []model.Session
-			if res := dao.GormDB.Order("created_at desc").Where("send_id = ?", ownerID).Find(&sessionList); res.Error != nil {
-				if errors.Is(res.Error, gorm.ErrRecordNotFound) {
-					zlog.Info("未创建会话")
-					return "未创建会话", nil, 0
-				}
-				zlog.Error(res.Error.Error())
-				return constants.SYSTEM_ERROR, nil, -1
-			}
-
-			var sessionListRsp []respond.UserSessionListRespond
-			for i := 0; i < len(sessionList); i++ {
-				sessionListRsp = append(sessionListRsp, respond.UserSessionListRespond{
-					SessionID: sessionList[i].UUID,
-					Avatar:    sessionList[i].Avatar,
-					UserID:    sessionList[i].SendID,
-					UserName:  sessionList[i].ReceiveName,
-				})
-			}
-
-			rspString, err := json.Marshal(sessionListRsp)
-			if err != nil {
-				zlog.Error(err.Error())
-			}
-			if err := myredis.SetKeyWithExpire("session_list_"+ownerID, string(rspString), time.Minute*constants.REDIS_TIMEOUT); err != nil {
-				zlog.Error(err.Error())
-			}
-
-			return "获取会话列表成功", sessionListRsp, 0
-		}
-		zlog.Error(err.Error())
-		return constants.SYSTEM_ERROR, nil, -1
-	}
-
-	var rsp []respond.UserSessionListRespond
-	if err := json.Unmarshal([]byte(rspString), &rsp); err != nil {
-		zlog.Error(err.Error())
-	}
-	return "获取会话列表成功", rsp, 0
-}
-
-func (s *sessionService) DeleteSession(ownerID, sessionID string) (string, int) {
+func (s *sessionService) DeleteSession(sessionID string) (string, int) {
 	var session model.Session
-	if res := dao.GormDB.Where("uuid = ?", sessionID).Find(&session); res.Error != nil {
+	if res := dao.GormDB.Where("uuid = ?", sessionID).First(&session); res.Error != nil {
 		zlog.Error(res.Error.Error())
 		return constants.SYSTEM_ERROR, -1
 	}
+	zlog.Debugf("DeleteSession: %+v", session)
 
 	session.DeletedAt.Valid = true
 	session.DeletedAt.Time = time.Now()
@@ -181,12 +125,21 @@ func (s *sessionService) DeleteSession(ownerID, sessionID string) (string, int) 
 		return constants.SYSTEM_ERROR, -1
 	}
 
-	if err := myredis.DelKeysWithPattern("group_session_list_" + ownerID); err != nil {
-		zlog.Error(err.Error())
-	}
-	if err := myredis.DelKeysWithPattern("session_list_" + ownerID); err != nil {
-		zlog.Error(err.Error())
+	myredis.DeleteSession(session.SendID, sessionID)
+	return errs.OK, 0
+}
+
+// DeleteAllSession 清理数据库和redis中所有该user的session
+func (s *sessionService) DeleteAllSession(ownerID string) (string, int) {
+	err := dao.GormDB.Where("send_id = ? or receive_id = ?", ownerID).Delete(&model.Session{}).Error
+	if err != nil {
+		zlog.Errorf("删除用户session错误: %+v", err.Error())
+		return constants.SYSTEM_ERROR, -1
 	}
 
-	return "删除会话成功", 0
+	// 延迟删除redis
+	time.Sleep(200 * time.Millisecond)
+	myredis.DeleteSessionList(ownerID)
+
+	return errs.OK, 0
 }

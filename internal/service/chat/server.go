@@ -3,7 +3,7 @@ package chat
 import (
 	"encoding/json"
 	"errors"
-	"strings"
+	"fmt"
 	"sync"
 	"time"
 
@@ -46,16 +46,7 @@ func init() {
 
 // 将https://127.0.0.1:8080/static/xx 转为 /static/xx
 func normalizePath(path string) string {
-	zlog.Info("normalizePath: " + path)
-	// 排除
-	if path == "https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png" {
-		return path
-	}
-	staticIndex := strings.Index(path, "/static/")
-	if staticIndex == -1 {
-		zlog.Error("路径不合法")
-	}
-	return path[staticIndex:]
+	return path
 }
 
 func (s *Server) Start() {
@@ -122,6 +113,13 @@ func (s *Server) handleInbound(data []byte) {
 	var req request.ChatMessageRequest
 	if err := json.Unmarshal(data, &req); err != nil {
 		zlog.Error(err.Error())
+		return
+	}
+
+	// check session valid
+	err := checkSessionValid(req.SendID, req.ReceiveID, req.SessionID)
+	if err != nil {
+		zlog.Errorf("session 无效, error: %+v", err)
 		return
 	}
 
@@ -279,4 +277,22 @@ func appendJSONSliceAndSetEx[T any](key string, value T, timeout time.Duration) 
 		return mErr
 	}
 	return myredis.SetKeyWithExpire(key, string(b), timeout)
+}
+
+func checkSessionValid(sendID, receiveID, sessionID string) error {
+	sessionInfo := myredis.GetSession(sendID, sessionID)
+	var session model.Session
+	err := json.Unmarshal([]byte(sessionInfo), &session)
+	if err != nil {
+		return fmt.Errorf("checkSessionValid: session解析失败, error: %v", err.Error())
+	}
+
+	// 检查session发送和接受方
+	if session.ReceiveID != receiveID {
+		return errors.New("接收方不正确")
+	}
+	if session.SendID != sendID {
+		return errors.New("发送方不正确")
+	}
+	return nil
 }

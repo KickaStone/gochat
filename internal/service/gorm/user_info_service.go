@@ -208,3 +208,11 @@ func (u *userInforService) GetUserInfo(uuid string) (string, *respond.GetUserInf
 
 	return "获取用户信息成功", &rsp, 0
 }
+
+func (u *userInforService) FindUserInfo(uuid string) (user model.UserInfo) {
+	res := dao.GormDB.Where("uuid = ?", uuid).First(&user)
+	if res.Error != nil {
+		zlog.Error(res.Error.Error())
+	}
+	return
+}

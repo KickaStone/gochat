@@ -1,4 +1,4 @@
-package service
+package redis
 
 import (
 	"context"
@@ -33,6 +33,11 @@ func InitRedis() {
 	if err != nil {
 		zlog.Fatalf("Failed to connect to Redis: %+v", err)
 	}
+}
+
+// SetKey
+func SetKey(key string, value interface{}) error {
+	return redisClient.Set(ctx, key, value, 0).Err()
 }
 
 // SetKeyWithExpire 设置键值对，并设置过期时间

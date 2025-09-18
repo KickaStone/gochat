@@ -161,14 +161,14 @@ func (c *TestClient) ConnectWebSocket() error {
 }
 
 // SendMessage 发送消息
-func (c *TestClient) SendMessage(receiveID, content string) error {
+func (c *TestClient) SendMessage(sessionID, receiveID, content string) error {
 	if c.WSConn == nil {
 		return fmt.Errorf("websocket not connected")
 	}
 
 	msg := request.ChatMessageRequest{
-		SessionID:  c.UserInfo.UUID, // 使用发送者UUID作为session_id
-		Type:       0,               // 文本消息
+		SessionID:  sessionID, // 使用发送者UUID作为session_id
+		Type:       0,         // 文本消息
 		Content:    content,
 		URL:        "",
 		SendID:     c.UserInfo.UUID,
@@ -244,7 +244,7 @@ func (c *TestClient) InteractiveMode() {
 	fmt.Println("1. register <telephone> <password> <nickname> - 注册用户")
 	fmt.Println("2. login <telephone> <password> - 登录")
 	fmt.Println("3. connect - 连接WebSocket")
-	fmt.Println("4. send <receive_id> <message> - 发送消息")
+	fmt.Println("4. send <session_id> <receive_id> <message> - 发送消息")
 	fmt.Println("5. quit - 退出")
 	fmt.Println()
 
@@ -294,13 +294,14 @@ func (c *TestClient) InteractiveMode() {
 			}
 
 		case "send":
-			if len(parts) < 3 {
-				fmt.Println("Usage: send <receive_id> <message>")
+			if len(parts) < 4 {
+				fmt.Println("Usage: send <session_id> <receive_id> <message>")
 				continue
 			}
-			receiveID := parts[1]
-			message := strings.Join(parts[2:], " ")
-			err := c.SendMessage(receiveID, message)
+			sessionID := parts[1]
+			receiveID := parts[2]
+			message := strings.Join(parts[3:], " ")
+			err := c.SendMessage(sessionID, receiveID, message)
 			if err != nil {
 				fmt.Printf("Send message failed: %v\n", err)
 			}
@@ -364,7 +365,7 @@ func (c *TestClient) AutoTest() {
 	// 发送给自己（回显测试）
 	for i, msg := range testMessages {
 		time.Sleep(1 * time.Second)
-		err = c.SendMessage(c.UserInfo.UUID, fmt.Sprintf("%d. %s", i+1, msg))
+		err = c.SendMessage("", c.UserInfo.UUID, fmt.Sprintf("%d. %s", i+1, msg))
 		if err != nil {
 			zlog.Errorf("Send message failed: %v", err)
 		}

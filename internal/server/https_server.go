@@ -56,9 +56,7 @@ func init() {
 
 	// 会话管理
 	GE.POST("/session/openSession", v1.OpenSession)
-	GE.POST("/session/getUserSessionList", v1.GetUserSessionList)
 	GE.POST("/session/deleteSession", v1.DeleteSession)
-	GE.POST("/session/checkOpenSessionAllowed", v1.CheckOpenSessionAllowed)
 
 	// ws
 	GE.GET("/ws/login", v1.WsLogin)
